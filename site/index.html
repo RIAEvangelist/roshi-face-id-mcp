@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roshi's Face ID MCP — 100% Local Shared Multi-Person Facial Recognition</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo"> Roshi's Face ID MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="tools.html">Tools &amp; API</a>
+    <a href="privacy.html">Privacy &amp; Consent</a>
+    <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <img class="hero-img" src="assets/roshi-face-id-mcp-header.png" alt="Roshi's Face ID MCP">
+  <h1 style="color:var(--gold-bright);margin-bottom:8px">Enroll Once. Recognize Multiple People Across Every Local App.</h1>
+  <p style="color:var(--muted);font-size:16px">
+    <strong>Roshi's Face ID MCP</strong> gives your local AI stack — Hermes, OpenClaw, Antigravity, Codex, Claude Code,
+    VS Code, and sibling Roshi MCPs — one deduplicated SQLite FTS5 faceprint vault powered by OpenCV Zoo
+    <strong>YuNet + SFace ONNX (~0 MB VRAM)</strong>.
+  </p>
+  <div class="banner-note">
+    <strong>100% Local-First Software:</strong> Runs strictly on your own computer or private LAN server — never a cloud SaaS.
+    All face embeddings, aligned crops, and ONNX weights stay on your hardware.
+  </div>
+  <div class="card-grid">
+    <div class="card"><h3>Shared Deduplicated Vault</h3><p>Exact SHA-256 + near-duplicate embedding deduplication across apps — zero duplicated training sets.</p></div>
+    <div class="card"><h3>Multi-Person Detection</h3><p>Identifies multiple people simultaneously in group photos, live webcam feeds, and local video timelines.</p></div>
+    <div class="card"><h3>Twin Sync with Voice ID</h3><p>Shares canonical <code>per_&lt;12hex&gt;</code> person IDs with <code>roshi-voice-id-mcp</code> via <code>person_registry.json</code>.</p></div>
+    <div class="card"><h3>Drop-In Live Presence</h3><p>Exposes <code>/api/v1/presence</code> with distance band, gaze-on-screen, and volume telemetry for Live Chat.</p></div>
+  </div>
+  <h2 style="color:var(--gold)">Quick Install (Any MCP Host)</h2>
+  <pre>{
+  "mcpServers": {
+    "roshi-face-id-mcp": {
+      "command": "python",
+      "args": ["bootstrap_mcp.py"],
+      "cwd": "/path/to/roshi-face-id-mcp"
+    }
+  }
+}</pre>
+</main>
+<footer>Roshi's Face ID MCP · MIT License · <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a> · <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-face-id-mcp">Glama</a></footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "roshi-face-id-mcp",
+  "version": "0.1.0",
+  "description": "Roshi's Face ID MCP — 100% local shared multi-person facial recognition & deduplicated faceprint vault.",
+  "author": { "name": "RIAEvangelist (Roshi)", "url": "https://github.com/RIAEvangelist" },
+  "homepage": "https://riaevangelist.github.io/roshi-face-id-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-face-id-mcp",
+  "license": "MIT",
+  "mcpServers": "./.mcp.json"
+}

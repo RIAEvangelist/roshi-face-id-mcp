@@ -1,0 +1,37 @@
+:root {
+  --bg: #08101c; --panel: #101d32; --border: rgba(212,168,83,0.24);
+  --gold: #d4a853; --gold-bright: #f3cc7a; --cyan: #38bdf8; --text: #eef3fb; --muted: #93a7c6;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif; line-height: 1.6;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.nav {
+  position: sticky; top: 0; z-index: 20; background: rgba(8,16,28,0.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border); padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--gold-bright); }
+.nav-brand img { width: 32px; height: 32px; object-fit: contain; }
+.nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+.hero-img { width: 100%; border-radius: 16px; border: 1px solid var(--border); display: block; margin-bottom: 22px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 22px 0; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.card h3 { margin: 0 0 8px; color: var(--gold-bright); font-size: 16px; }
+.banner-note {
+  background: rgba(56,189,248,0.09); border: 1px solid rgba(56,189,248,0.32);
+  border-radius: 12px; padding: 14px 16px; margin: 18px 0; font-size: 14px;
+}
+pre {
+  background: #050a14; border: 1px solid rgba(147,167,198,0.22); border-radius: 10px;
+  padding: 14px; overflow-x: auto; font-size: 13px; color: #dbeafe;
+}
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
+th { color: var(--gold-bright); }
+footer { border-top: 1px solid var(--border); padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }

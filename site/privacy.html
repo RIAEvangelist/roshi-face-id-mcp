@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy &amp; Consent — Roshi's Face ID MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo"> Roshi's Face ID MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="tools.html">Tools &amp; API</a>
+    <a href="privacy.html">Privacy &amp; Consent</a>
+    <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1 style="color:var(--gold-bright)">Local Biometric Privacy, Consent &amp; Safety</h1>
+  <div class="card">
+    <h3>Zero Cloud Uploads</h3>
+    <p>All detection, alignment, embedding extraction, and matching happen 100% locally on your CPU. No images or embeddings ever leave your machine.</p>
+  </div>
+  <div class="card">
+    <h3>CLI-Lockable Privacy Policy</h3>
+    <p>Lock <code>privacy_policy.json</code> via <code>roshi-face-id-cli policy lock</code> so no MCP tool call can weaken consent gates, unblock apps/people, or change crop retention.</p>
+  </div>
+  <div class="card">
+    <h3>Privacy-First Preview Modes</h3>
+    <p>Switch Studio's live stream to <strong>Landmarks Only</strong> (zero raw face pixels shown) or <strong>Privacy Blur</strong> at any time, or disable crop storage entirely (<code>store_face_crops: false</code>).</p>
+  </div>
+  <div class="card">
+    <h3>Honest Probabilistic Disclosure</h3>
+    <p>Face ID outputs calibrated local similarity and confidence scores for workflow attribution and presence awareness — not forensic identification or sole high-security authentication.</p>
+  </div>
+</main>
+<footer>Roshi's Face ID MCP · 100% Local · <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a></footer>
+</body>
+</html>

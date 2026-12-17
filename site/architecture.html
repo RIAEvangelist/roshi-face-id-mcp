@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture — Roshi's Face ID MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo"> Roshi's Face ID MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="tools.html">Tools &amp; API</a>
+    <a href="privacy.html">Privacy &amp; Consent</a>
+    <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1 style="color:var(--gold-bright)">Shared Local Recognition Architecture</h1>
+  <div class="card-grid">
+    <div class="card"><h3>1. YuNet Multi-Face Detector</h3><p>232 KB MIT-licensed ONNX model detecting 1–16+ faces per frame with 5-point landmarks for alignment, yaw/roll gaze estimation, and distance bands.</p></div>
+    <div class="card"><h3>2. SFace 128-D Embeddings</h3><p>38.7 MB Apache-2.0 ArcFace-trained ONNX recognizer running on CPU (~0 MB GPU VRAM, ~15–25 ms/frame) with resource-capped threads.</p></div>
+    <div class="card"><h3>3. Hybrid Centroid + Prototype</h3><p>Scores 55% against each person's quality-weighted L2 centroid and 45% against their best enrolled prototype — robust across glasses, angles, and lighting.</p></div>
+    <div class="card"><h3>4. Twin Shared Person Registry</h3><p>Atomic lock-guarded <code>&lt;TWiN/Roshi-MCP&gt;/shared/person_registry.json</code> (<code>roshi.person_registry.v1</code>) links Face ID and Voice ID to identical <code>person_id</code> keys.</p></div>
+  </div>
+  <h2 style="color:var(--gold)">Canonical Local Ecosystem Ports</h2>
+  <table>
+    <thead><tr><th>Service</th><th>Canonical URL</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td>Roshi's Face ID MCP</td><td><code>https://roshi.face-id.local/</code></td><td>Shared multi-person facial recognition &amp; presence</td></tr>
+      <tr><td>Roshi's Voice ID MCP</td><td><code>https://roshi.voice-id.local/</code></td><td>Twin shared voiceprint recognition registry</td></tr>
+      <tr><td>Roshi's Live Chat MCP</td><td><code>https://roshi.livechat.local/</code></td><td>Consumes <code>/api/v1/presence</code> for speaker awareness &amp; volume</td></tr>
+      <tr><td>Roshi's Visual Sentiment MCP</td><td><code>https://roshi.visual-sentiment.local/</code></td><td>Pairs facial affect telemetry with recognized identities</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer>Roshi's Face ID MCP · 100% Local · <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a></footer>
+</body>
+</html>

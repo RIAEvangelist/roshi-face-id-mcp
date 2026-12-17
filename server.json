@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.RIAEvangelist/roshi-face-id-mcp",
+  "description": "100% local shared multi-person facial recognition MCP & deduplicated faceprint vault (YuNet + SFace ONNX, ~0 MB VRAM, shared roshi.person_registry.v1).",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/RIAEvangelist/roshi-face-id-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registry_type": "pypi",
+      "identifier": "roshi-face-id-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

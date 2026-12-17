@@ -1,0 +1,49 @@
+{
+  "id": "roshi-face-id-mcp",
+  "name": "roshi-face-id-mcp",
+  "displayName": "Roshi's Face ID MCP",
+  "version": "0.1.0",
+  "description": "100% local shared multi-person facial recognition MCP & deduplicated faceprint vault — OpenCV Zoo YuNet + SFace ONNX (~0 MB VRAM), content-addressed SHA-256 + near-duplicate embedding deduplication, shared roshi.person_registry.v1 linked with Roshi Voice ID MCP, live presence/distance/gaze API, and Studio Dashboard.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-face-id-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-face-id-mcp",
+  "license": "MIT",
+  "icon": "./assets/logo.png",
+  "logo": "assets/logo.png",
+  "banner": "./assets/roshi-face-id-mcp-header.png",
+  "skills": "./skills/",
+  "rules": "./rules/",
+  "mcpServers": "./mcp_config.json",
+  "daemon": {
+    "port": 8818,
+    "hostname": "roshi.face-id.local",
+    "health_path": "/api/v1/health",
+    "args": [
+      "-m",
+      "face_id_mcp.cli",
+      "hosting",
+      "start"
+    ]
+  },
+  "keywords": [
+    "face-id",
+    "facial-recognition",
+    "multi-person",
+    "face-embeddings",
+    "sface",
+    "yunet",
+    "presence",
+    "identity",
+    "mcp"
+  ],
+  "suggestedPrompts": [
+    "Run face_id_doctor to check ONNX models, vault stats, and sibling Roshi Voice ID / Live Chat links",
+    "Enroll a person from my webcam (5 multi-angle burst) into the shared Face ID vault",
+    "Identify everyone in this photo or live webcam frame",
+    "Check live webcam presence, distance estimate, and recognized people",
+    "Open Roshi's Face ID Studio at https://roshi.face-id.local/"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "roshi-face-id-mcp": {
+      "command": "python",
+      "args": ["bootstrap_mcp.py"]
+    }
+  }
+}

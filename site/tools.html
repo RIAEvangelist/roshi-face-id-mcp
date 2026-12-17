@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Tools &amp; REST API — Roshi's Face ID MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo"> Roshi's Face ID MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="tools.html">Tools &amp; API</a>
+    <a href="privacy.html">Privacy &amp; Consent</a>
+    <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1 style="color:var(--gold-bright)">MCP Tools &amp; Shared REST/SSE Endpoints</h1>
+  <table>
+    <thead><tr><th>MCP Tool</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>face_id_doctor</code></td><td>Inspect ONNX models, deduplicated vault stats, camera, policy, and sibling MCPs</td></tr>
+      <tr><td><code>enroll_face</code></td><td>Enroll a person from photo, base64, folder, or 5-angle webcam burst with SHA-256 + embedding dedup</td></tr>
+      <tr><td><code>identify_faces</code></td><td>Detect and recognize ALL people in an image or live webcam frame (<code>roshi.identity.v1</code>)</td></tr>
+      <tr><td><code>verify_person</code></td><td>1:1 verification against a specific enrolled person</td></tr>
+      <tr><td><code>get_live_presence</code></td><td>Start/stop live camera or read multi-person presence, distance, volume %, and gaze</td></tr>
+      <tr><td><code>identify_video</code></td><td>Extract multi-person appearance timelines from local video recordings</td></tr>
+      <tr><td><code>manage_people</code></td><td>Search, edit, merge duplicates, remove samples/persons (dry-run first), sync Voice ID, view apps</td></tr>
+      <tr><td><code>export_or_import_faceprints</code></td><td>Portable SHA-256 verified JSON faceprint packs</td></tr>
+      <tr><td><code>manage_privacy_policy</code></td><td>Inspect/update local biometric policy (respects CLI locks)</td></tr>
+      <tr><td><code>manage_hosting</code> / <code>open_dashboard</code></td><td>Local-Only / opt-in LAN hosting and native Studio launch</td></tr>
+    </tbody>
+  </table>
+  <h2 style="color:var(--gold)">REST &amp; SSE Endpoints (<code>https://roshi.face-id.local</code>)</h2>
+  <pre>GET  /api/v1/health
+GET  /api/v1/presence              # Drop-in Live Chat presence + recognized_people + distance + gaze
+GET  /api/v1/persons               # FTS5 search (?q=...)
+POST /api/v1/enroll                # Photo, base64, folder, or webcam burst
+POST /api/v1/identify              # Multi-face recognition
+POST /api/v1/verify                # 1:1 person check
+GET  /api/v1/events                # Real-time SSE stream
+GET  /api/v1/video.mjpg            # Live preview (overlay | landmarks_only | privacy_blur | raw)</pre>
+</main>
+<footer>Roshi's Face ID MCP · 100% Local · <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a></footer>
+</body>
+</html>
