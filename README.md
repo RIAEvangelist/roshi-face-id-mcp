@@ -1,6 +1,6 @@
 <!-- mcp-name: io.github.RIAEvangelist/roshi-face-id-mcp -->
 <p align="center">
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/">
+  <a href="site/index.html">
     <img src="assets/roshi-face-id-mcp-header.png" alt="Roshi's Face ID MCP Sanctuary Header" width="100%" />
   </a>
 </p>
@@ -13,10 +13,12 @@
 </p>
 
 <p align="center">
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/"><strong>Documentation Site</strong></a> ·
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/architecture.html">Architecture</a> ·
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/tools.html">MCP Tools &amp; REST API</a> ·
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/privacy.html">Privacy &amp; Consent</a> ·
+  <a href="site/index.html"><strong>Documentation Source</strong></a> ·
+  <a href="site/architecture.html">Architecture</a> ·
+  <a href="site/tools.html">MCP Tools &amp; REST API</a> ·
+  <a href="site/privacy.html">Privacy &amp; Consent</a> ·
+  <a href="https://roshi.thewizardnexus.com/"><strong>Roshi MCP Storefront</strong></a> ·
+  <a href="https://thewizardnexus.com/"><strong>TWiN Hub</strong></a> ·
   <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp"><strong>GitHub Repository</strong></a>
 </p>
 
@@ -33,7 +35,7 @@
   <strong>Registries &amp; Ecosystem:</strong>
   <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a> ·
   <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-face-id-mcp">Glama Directory</a> ·
-  <a href="https://riaevangelist.github.io/roshi-face-id-mcp/">GitHub Pages</a>
+  <a href="site/index.html">Documentation Source (site/)</a>
 </p>
 
 > **100% Local-First Notice:** Roshi's Face ID MCP is designed to be **installed and run locally on your own machine, device, or private server** — never a cloud SaaS. All face embeddings, aligned crops, and ONNX weights stay strictly on hardware you control (`~0 MB VRAM` on CPU). Optional Intranet (LAN) access is opt-in only with mandatory Bearer token authentication.
@@ -105,5 +107,16 @@ All private state, SQLite FTS5 vaults, aligned crops, ONNX weights, and exports 
 
 Shared twin registry: `<TWiN/Roshi-MCP>/shared/person_registry.json`.
 
+## Accessibility & Internationalization (WAI-ARIA 1.2 + 10 Locales)
+
+- **WAI-ARIA 1.2 & Keyboard Ergonomics:** Semantic landmarks, skip-to-content navigation, accessible labels and live status regions across [`site/`](site/index.html), [`face_id_mcp/dashboard.py`](face_id_mcp/dashboard.py), and [`face_id_mcp/lan_share.py`](face_id_mcp/lan_share.py).
+- **10 Languages with RTL Support (`Intl.Locale`):** Browser auto-detection and switcher support for `en`, `es`, `zh`, `hi`, `ar` (RTL `dir="rtl"`), `pt`, `fr`, `ja`, `de`, and `ko`.
+
+## The Wizard Nexus (TWiN) & Roshi Ecosystem
+
+- **TWiN Hub & Architecture:** [thewizardnexus.com](https://thewizardnexus.com/) · [Technology Overview](https://thewizardnexus.com/technology.html)
+- **Roshi MCP Storefront:** [roshi.thewizardnexus.com](https://roshi.thewizardnexus.com/) (a la carte & suite bundles)
+- **Connected TWiN Platforms:** [PreCrisis AI](https://precrisis.ai/) · [Redress](https://redress.thewizardnexus.com/) · [Sentinel](https://sentinel.thewizardnexus.com/)
+
 ## License
-MIT © RIAEvangelist (Roshi)
+MIT License — see [LICENSE](LICENSE). © RIAEvangelist (Roshi)
