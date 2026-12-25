@@ -1,24 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Local biometric privacy, CLI-locked consent policy, and privacy preview modes for Roshi's Face ID MCP.">
 <title>Privacy &amp; Consent — Roshi's Face ID MCP</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo"> Roshi's Face ID MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="architecture.html">Architecture</a>
-    <a href="tools.html">Tools &amp; API</a>
-    <a href="privacy.html">Privacy &amp; Consent</a>
-    <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub Repo ↗</a>
-  </div>
-</nav>
-<main class="wrap">
-  <h1 style="color:var(--gold-bright)">Local Biometric Privacy, Consent &amp; Safety</h1>
+<a class="skip-link" href="#main-content" data-i18n="skip">Skip to main content</a>
+<div id="siteLiveStatus" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<header class="site-header">
+  <nav class="nav" data-i18n-aria="nav.aria" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="" aria-hidden="true"> <span data-i18n="nav.brand">Roshi's Face ID MCP</span></a>
+    <button type="button" class="nav-toggle" id="navToggleBtn" aria-expanded="false" aria-controls="siteNavLinks">☰ <span data-i18n="nav.menu">Menu</span></button>
+    <div class="nav-links" id="siteNavLinks">
+      <a href="index.html" data-i18n="nav.overview">Overview</a>
+      <a href="architecture.html" data-i18n="nav.arch">Architecture</a>
+      <a href="tools.html" data-i18n="nav.tools">Tools &amp; API</a>
+      <a href="privacy.html" aria-current="page" data-i18n="nav.privacy">Privacy &amp; Consent</a>
+      <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub Repo ↗</a>
+      <select id="siteLocaleSelect" class="locale-select" data-i18n-aria="nav.lang_label" aria-label="Language"></select>
+    </div>
+  </nav>
+</header>
+<main class="wrap" id="main-content" tabindex="-1">
+  <h1 style="color:var(--gold-bright)" data-i18n="priv.h1">Local Biometric Privacy, Consent &amp; Safety</h1>
   <div class="card">
     <h3>Zero Cloud Uploads</h3>
     <p>All detection, alignment, embedding extraction, and matching happen 100% locally on your CPU. No images or embeddings ever leave your machine.</p>
@@ -36,6 +43,7 @@
     <p>Face ID outputs calibrated local similarity and confidence scores for workflow attribution and presence awareness — not forensic identification or sole high-security authentication.</p>
   </div>
 </main>
-<footer>Roshi's Face ID MCP · 100% Local · <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp">GitHub</a></footer>
+<footer role="contentinfo"><span data-i18n="footer.local">Roshi's Face ID MCP · 100% Local ·</span> <a href="https://github.com/RIAEvangelist/roshi-face-id-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+<script src="app.js" defer></script>
 </body>
 </html>

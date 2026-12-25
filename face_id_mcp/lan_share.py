@@ -674,7 +674,7 @@ def render_lan_signin_gate_html(service_name: str, *, canonical_hostname: str = 
     safe_name = html.escape(service_name or "Roshi Local Sanctuary")
     safe_host = html.escape(canonical_hostname or "")
     doc = f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -688,24 +688,40 @@ def render_lan_signin_gate_html(service_name: str, *, canonical_hostname: str = 
     color: #e6eef8; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     padding: 18px;
   }}
+  :focus-visible {{ outline: 2px solid #38bdf8; outline-offset: 2px; }}
+  .skip-link {{
+    position: fixed; top: -120px; inset-inline-start: 14px; z-index: 999;
+    background: #f3cc7a; color: #08101c; padding: 8px 14px; border-radius: 9px;
+    font-weight: 700; text-decoration: none;
+  }}
+  .skip-link:focus, .skip-link:focus-visible {{ top: 12px; }}
+  .sr-only {{
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }}
   .card {{
     width: 100%; max-width: 420px; padding: 28px 26px; border-radius: 18px;
     background: rgba(14, 23, 38, 0.94); border: 1px solid rgba(212, 168, 83, 0.36);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   }}
+  .top-row {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }}
   .pill {{
     display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
     color: #d4a853; background: rgba(212, 168, 83, 0.14); border: 1px solid rgba(212, 168, 83, 0.34);
-    margin-bottom: 10px;
+  }}
+  .locale-sel {{
+    background: #08101c; color: #e6eef8; border: 1px solid #2b3c54; border-radius: 8px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer;
   }}
   h1 {{ margin: 0 0 8px; font-size: 20px; color: #f8fafc; }}
   p {{ margin: 0 0 18px; font-size: 13.5px; color: #9aa9be; line-height: 1.5; }}
+  label.field-lbl {{ display: block; font-size: 12px; color: #9aa9be; margin-bottom: 6px; }}
   input {{
     width: 100%; padding: 11px 13px; border-radius: 10px; font-size: 14px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     background: #08101c; color: #e6eef8; border: 1px solid #2b3c54; margin-bottom: 12px;
   }}
-  input:focus {{ outline: none; border-color: #d4a853; }}
+  input:focus {{ border-color: #d4a853; }}
   button {{
     width: 100%; padding: 11px 16px; border-radius: 10px; border: none; cursor: pointer;
     background: linear-gradient(135deg, #d4a853, #e6c278); color: #08101c;
@@ -716,22 +732,94 @@ def render_lan_signin_gate_html(service_name: str, *, canonical_hostname: str = 
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="pill">INTRANET (LAN) ACCESS</div>
+  <a class="skip-link" href="#main-content" id="lanSkipLink">Skip to sign-in</a>
+  <main class="card" id="main-content" tabindex="-1">
+    <div class="top-row">
+      <div class="pill" id="lanPill">INTRANET (LAN) ACCESS</div>
+      <select id="lanLocaleSelect" class="locale-sel" aria-label="Language"></select>
+    </div>
     <h1>{safe_name}</h1>
-    <p id="status-msg">Enter the local Intranet access token shown on the host computer (or scan the QR code from the host dashboard).</p>
+    <p id="status-msg" aria-live="polite">Enter the local Intranet access token shown on the host computer (or scan the QR code from the host dashboard).</p>
     <form id="pair-form">
+      <label class="field-lbl" for="tok-input" id="tok-lbl">Intranet access token</label>
       <input id="tok-input" type="password" autocomplete="off" placeholder="rsh_..." required />
       <button type="submit" id="submit-btn">Sign In on This Device</button>
     </form>
-    <div class="err" id="err-box"></div>
+    <div class="err" id="err-box" role="alert" aria-live="assertive"></div>
     <div class="note">Sets a secure HttpOnly session cookie on this device — no token stays in the URL bar.{f" ({safe_host})" if safe_host else ""}</div>
     <div class="note" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
       Want trusted HTTPS padlock &amp; Installable App (PWA)? <a id="trust-link" href="/trust" style="color:#d4a853;font-weight:600;">Install Local CA Certificate</a>
     </div>
-  </div>
+  </main>
   <script>
     (function() {{
+      var LAN_LOCALES = ["en","es","zh","hi","ar","pt","fr","ja","de","ko"];
+      var LAN_LABELS = {{en:"English",es:"Español",zh:"中文",hi:"हिन्दी",ar:"العربية",pt:"Português",fr:"Français",ja:"日本語",de:"Deutsch",ko:"한국어"}};
+      var LAN_TEXT = {{
+        en: {{skip:"Skip to sign-in",lbl:"Intranet access token",btn:"Sign In on This Device"}},
+        es: {{skip:"Ir al inicio de sesión",lbl:"Token de acceso Intranet",btn:"Iniciar sesión en este dispositivo"}},
+        zh: {{skip:"跳到登录表单",lbl:"局域网访问令牌",btn:"在此设备上登录"}},
+        hi: {{skip:"साइन-इन पर जाएँ",lbl:"इंट्रानेट एक्सेस टोकन",btn:"इस डिवाइस पर साइन इन करें"}},
+        ar: {{skip:"الانتقال إلى تسجيل الدخول",lbl:"رمز الوصول للشبكة المحلية",btn:"تسجيل الدخول على هذا الجهاز"}},
+        pt: {{skip:"Ir para login",lbl:"Token de acesso Intranet",btn:"Entrar neste dispositivo"}},
+        fr: {{skip:"Aller à la connexion",lbl:"Jeton d'accès Intranet",btn:"Se connecter sur cet appareil"}},
+        ja: {{skip:"サインインへ移動",lbl:"イントラネットアクセストークン",btn:"このデバイスでサインイン"}},
+        de: {{skip:"Zur Anmeldung springen",lbl:"Intranet-Zugriffstoken",btn:"Auf diesem Gerät anmelden"}},
+        ko: {{skip:"로그인으로 건너뛰기",lbl:"인트라넷 액세스 토큰",btn:"이 기기에서 로그인"}}
+      }};
+      function normTag(t) {{
+        if (!t) return "";
+        var c = String(t).trim().replace(/_/g, "-");
+        try {{
+          if (typeof Intl !== "undefined" && typeof Intl.Locale === "function") {{
+            var l = new Intl.Locale(c);
+            var m = typeof l.maximize === "function" ? l.maximize() : l;
+            var b = (m.language || l.language || "").toLowerCase();
+            if (LAN_LOCALES.indexOf(b) !== -1) return b;
+          }}
+        }} catch (_) {{}}
+        var p = c.toLowerCase().split("-")[0];
+        return LAN_LOCALES.indexOf(p) !== -1 ? p : "";
+      }}
+      function detectLang() {{
+        try {{
+          var q = normTag(new URLSearchParams(window.location.search || "").get("lang") || "");
+          if (q) return q;
+        }} catch (_) {{}}
+        try {{
+          var s = normTag(window.localStorage.getItem("roshi_lan_locale") || "");
+          if (s) return s;
+        }} catch (_) {{}}
+        var list = [].concat(navigator.languages || [], navigator.language || []);
+        for (var i = 0; i < list.length; i++) {{
+          var hit = normTag(list[i]);
+          if (hit) return hit;
+        }}
+        return "en";
+      }}
+      function applyLanLang(loc, persist) {{
+        var code = LAN_LOCALES.indexOf(loc) !== -1 ? loc : "en";
+        var t = LAN_TEXT[code] || LAN_TEXT.en;
+        document.documentElement.lang = code;
+        document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+        document.getElementById("lanSkipLink").textContent = t.skip;
+        document.getElementById("tok-lbl").textContent = t.lbl;
+        document.getElementById("submit-btn").textContent = t.btn;
+        var sel = document.getElementById("lanLocaleSelect");
+        if (sel && sel.value !== code) sel.value = code;
+        if (persist) {{ try {{ window.localStorage.setItem("roshi_lan_locale", code); }} catch (_) {{}} }}
+      }}
+      var sel = document.getElementById("lanLocaleSelect");
+      if (sel) {{
+        for (var j = 0; j < LAN_LOCALES.length; j++) {{
+          var o = document.createElement("option");
+          o.value = LAN_LOCALES[j];
+          o.textContent = LAN_LABELS[LAN_LOCALES[j]] || LAN_LOCALES[j];
+          sel.appendChild(o);
+        }}
+        sel.addEventListener("change", function(ev) {{ applyLanLang(ev.target.value, true); }});
+      }}
+      applyLanLang(detectLang(), false);
       async function exchange(token) {{
         var err = document.getElementById("err-box");
         var msg = document.getElementById("status-msg");
@@ -866,10 +954,10 @@ LAN_SHARE_WIDGET_SCRIPT = """<script>
     el = document.createElement('div');
     el.id = 'roshi-lan-qr-widget';
     if (container) {
-      el.style.cssText = 'margin-top:12px;padding:14px;border-radius:12px;background:rgba(8,16,28,0.86);border:1px solid rgba(212,168,83,0.34);color:#e6eef8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;';
+      el.style.cssText = 'margin-top:12px;padding:14px;border-radius:12px;background:rgba(8,16,28,0.86);border:1px solid rgba(212,168,83,0.34);color:#e6eef8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:100%;';
       container.appendChild(el);
     } else {
-      el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99990;max-width:360px;padding:14px;border-radius:14px;background:rgba(10,18,32,0.96);border:1px solid rgba(212,168,83,0.45);box-shadow:0 16px 42px rgba(0,0,0,0.55);color:#e6eef8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;backdrop-filter:blur(10px);';
+      el.style.cssText = 'position:fixed;inset-inline-end:16px;bottom:16px;z-index:99990;max-width:min(360px, calc(100vw - 32px));padding:14px;border-radius:14px;background:rgba(10,18,32,0.96);border:1px solid rgba(212,168,83,0.45);box-shadow:0 16px 42px rgba(0,0,0,0.55);color:#e6eef8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;backdrop-filter:blur(10px);';
       document.body.appendChild(el);
     }
     return el;
@@ -897,7 +985,7 @@ LAN_SHARE_WIDGET_SCRIPT = """<script>
       el.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
           '<span style="font-size:12.5px;font-weight:700;color:#d4a853;">Phone / Intranet QR Ready</span>' +
-          '<button id="rsh-qr-expand" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(212,168,83,0.45);background:rgba(212,168,83,0.14);color:#f3d285;font-size:12px;font-weight:600;cursor:pointer;">Show QR</button>' +
+          '<button type="button" id="rsh-qr-expand" aria-expanded="false" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(212,168,83,0.45);background:rgba(212,168,83,0.14);color:#f3d285;font-size:12px;font-weight:600;cursor:pointer;">Show QR</button>' +
         '</div>';
       el.querySelector('#rsh-qr-expand').onclick = function(){ state.collapsed = false; render(); };
       return;
@@ -915,16 +1003,16 @@ LAN_SHARE_WIDGET_SCRIPT = """<script>
       modeLabel = 'HTTPS CA Certificate Setup';
     }
     var modeSwitchHtml =
-      '<div style="display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#08101c;border:1px solid #223249;width:fit-content;flex-wrap:wrap;">' +
-        (hasMdns ? '<button id="rsh-mode-mdns" style="' + mdnsStyle + '">mDNS (Default)</button>' : '') +
-        (hasIp ? '<button id="rsh-mode-ip" style="' + ipStyle + '">IP Address</button>' : '') +
-        (d.trust_qr_svg ? '<button id="rsh-mode-cert" style="' + certStyle + '">HTTPS Cert</button>' : '') +
+      '<div role="group" aria-label="LAN QR mode" style="display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#08101c;border:1px solid #223249;width:fit-content;flex-wrap:wrap;">' +
+        (hasMdns ? '<button type="button" id="rsh-mode-mdns" aria-pressed="' + (!useIp && !useCert ? 'true' : 'false') + '" style="' + mdnsStyle + '">mDNS (Default)</button>' : '') +
+        (hasIp ? '<button type="button" id="rsh-mode-ip" aria-pressed="' + (useIp && !useCert ? 'true' : 'false') + '" style="' + ipStyle + '">IP Address</button>' : '') +
+        (d.trust_qr_svg ? '<button type="button" id="rsh-mode-cert" aria-pressed="' + (useCert ? 'true' : 'false') + '" style="' + certStyle + '">HTTPS Cert</button>' : '') +
       '</div>';
 
     el.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">' +
         '<div style="font-size:13px;font-weight:700;color:#f3d285;">Phone &amp; Intranet Share (Offline QR)</div>' +
-        '<button id="rsh-qr-hide" style="padding:2px 8px;border-radius:6px;border:1px solid #2b3c54;background:transparent;color:#9aa9be;font-size:11px;cursor:pointer;">Hide</button>' +
+        '<button type="button" id="rsh-qr-hide" aria-expanded="true" style="padding:2px 8px;border-radius:6px;border:1px solid #2b3c54;background:transparent;color:#9aa9be;font-size:11px;cursor:pointer;">Hide</button>' +
       '</div>' +
       '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">' +
         '<div style="background:#fff;padding:6px;border-radius:10px;line-height:0;box-shadow:0 6px 18px rgba(0,0,0,0.35);flex-shrink:0;">' + qr + '</div>' +
@@ -936,8 +1024,8 @@ LAN_SHARE_WIDGET_SCRIPT = """<script>
               : '<strong style="color:#e6eef8;">Scan with Phone Camera</strong> (' + modeLabel + ')<br/>100% local QR &bull; pairs via HttpOnly cookie with no query-string token.') +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button id="rsh-qr-copy-link" style="padding:6px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,#d4a853,#e6c278);color:#08101c;font-size:12px;font-weight:700;cursor:pointer;">' + (useCert ? 'Copy Cert Link' : 'Copy Share Link') + '</button>' +
-            (useCert ? '' : '<button id="rsh-qr-copy-tok" style="padding:6px 10px;border-radius:8px;border:1px solid #2b3c54;background:#132035;color:#e6eef8;font-size:12px;font-weight:600;cursor:pointer;">Copy Token</button>') +
+            '<button type="button" id="rsh-qr-copy-link" style="padding:6px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,#d4a853,#e6c278);color:#08101c;font-size:12px;font-weight:700;cursor:pointer;">' + (useCert ? 'Copy Cert Link' : 'Copy Share Link') + '</button>' +
+            (useCert ? '' : '<button type="button" id="rsh-qr-copy-tok" style="padding:6px 10px;border-radius:8px;border:1px solid #2b3c54;background:#132035;color:#e6eef8;font-size:12px;font-weight:600;cursor:pointer;">Copy Token</button>') +
           '</div>' +
           '<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#8ea1ba;word-break:break-all;">' + baseUrl + '</div>' +
         '</div>' +

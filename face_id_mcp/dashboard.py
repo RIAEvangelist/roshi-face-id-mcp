@@ -50,7 +50,7 @@ from .service import FaceIDService
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 STUDIO_HTML = """<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -107,10 +107,31 @@ button.danger { background: rgba(248,113,113,0.12); border-color: rgba(248,113,1
 button.danger:hover { background: rgba(248,113,113,0.22); }
 button.active { border-color: var(--cyan); background: var(--cyan-soft); color: #e0f2fe; }
 button.icon-btn { padding: 5px 8px; font-size: 12px; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.skip-link {
+  position: fixed; top: -120px; inset-inline-start: 14px; z-index: 250;
+  background: var(--gold-bright); color: #08101c; font-weight: 700; font-size: 13.5px;
+  padding: 8px 14px; border-radius: 9px; text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.skip-link:focus, .skip-link:focus-visible { top: 10px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.locale-select {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer;
+}
 input, select, textarea {
   background: #0a1322; border: 1px solid rgba(142,162,194,0.25); border-radius: 8px; padding: 7px 10px;
 }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+.person-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .mokugyo-drum, .mokugyo-mallet, .mokugyo-ripple { animation: none !important; }
+  .rail, button { transition: none !important; }
+}
 
 /* Top Bar */
 .topbar {
@@ -314,62 +335,83 @@ body.immersive-mode .exit-immersive-btn { display: inline-flex; }
   padding: 9px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,0.5); display: none;
 }
 .toast.show { display: block; }
+@media (max-width: 900px) {
+  html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+  .topbar { height: auto; min-height: var(--topbar-h); padding: 10px 12px; flex-wrap: wrap; }
+  .brand-sub { white-space: normal; }
+  .top-controls { flex-wrap: wrap; width: 100%; }
+  .studio-shell { flex-direction: column; height: auto; width: 100%; overflow: visible; }
+  .rail-left, .rail-right {
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    border-right: none; border-left: none; border-bottom: 1px solid var(--border); max-height: 440px;
+  }
+  .rail.collapsed { display: none !important; }
+  .splitter { display: none !important; }
+  .stage { min-width: 0; width: 100%; overflow: visible; }
+  .stage-viewport { overflow: visible; }
+  .telemetry-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
 </head>
 <body>
 
-<button class="exit-immersive-btn" id="btnExitImmersive" onclick="toggleImmersive(false)">Exit Fullscreen (Esc)</button>
+<a class="skip-link" href="#main-stage" data-i18n="skip">Skip to main recognition stage</a>
+<div id="studioLiveStatus" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<button type="button" class="exit-immersive-btn" id="btnExitImmersive" onclick="toggleImmersive(false)" data-i18n="btn.exitFullscreen">Exit Fullscreen (Esc)</button>
 
-<header class="topbar">
+<header class="topbar" role="banner">
   <div class="brand">
-    <img src="/assets/logo.png" alt="Roshi Face ID Logo">
+    <img src="/assets/logo.png" alt="" aria-hidden="true">
     <div>
-      <div class="brand-title">Roshi's Face ID Studio</div>
-      <div class="brand-sub">Shared Multi-Person Facial Recognition &amp; Deduplicated Faceprint Vault · roshi.face-id.local</div>
+      <div class="brand-title" data-i18n="brand.title">Roshi's Face ID Studio</div>
+      <div class="brand-sub" data-i18n="brand.sub">Shared Multi-Person Facial Recognition &amp; Deduplicated Faceprint Vault · roshi.face-id.local</div>
     </div>
   </div>
   <div class="top-controls">
-    <span class="pill ok" id="pillEngine"><span class="dot live"></span> <span id="lblEngine">Loading…</span></span>
-    <span class="pill gold" id="pillHosting" onclick="openTab('hosting')" style="cursor:pointer">LOCAL ONLY</span>
-    <button class="icon-btn" id="btnToggleLeft" title="Toggle People Rail" onclick="toggleRail('left')">◧ People</button>
-    <button class="icon-btn" id="btnToggleRight" title="Toggle Inspector Rail" onclick="toggleRail('right')">◨ Inspector</button>
-    <button class="icon-btn" id="btnTheater" title="Theater Mode (T)" onclick="toggleTheater()">▭ Theater</button>
-    <button class="icon-btn" id="btnImmersive" title="Immersive Fullscreen (F)" onclick="toggleImmersive()">⛶ Fullscreen</button>
-    <button class="icon-btn cyan" id="btnInstallApp" style="display:none" onclick="openInstallModal()">Install App</button>
+    <span class="pill ok" id="pillEngine"><span class="dot live" aria-hidden="true"></span> <span id="lblEngine">Loading…</span></span>
+    <button type="button" class="pill gold" id="pillHosting" onclick="openTab('hosting')">LOCAL ONLY</button>
+    <button type="button" class="icon-btn" id="btnToggleLeft" aria-pressed="true" data-i18n-title="btn.peopleTitle" title="Toggle People Rail" onclick="toggleRail('left')" data-i18n="btn.people">◧ People</button>
+    <button type="button" class="icon-btn" id="btnToggleRight" aria-pressed="true" data-i18n-title="btn.inspectorTitle" title="Toggle Inspector Rail" onclick="toggleRail('right')" data-i18n="btn.inspector">◨ Inspector</button>
+    <button type="button" class="icon-btn" id="btnTheater" aria-pressed="false" data-i18n-title="btn.theaterTitle" title="Theater Mode (T)" onclick="toggleTheater()" data-i18n="btn.theater">▭ Theater</button>
+    <button type="button" class="icon-btn" id="btnImmersive" aria-pressed="false" data-i18n-title="btn.fullscreenTitle" title="Immersive Fullscreen (F)" onclick="toggleImmersive()" data-i18n="btn.fullscreen">⛶ Fullscreen</button>
+    <button type="button" class="icon-btn cyan" id="btnInstallApp" style="display:none" onclick="openInstallModal()" data-i18n="btn.installApp">Install App</button>
+    <select id="studioLocaleSelect" class="locale-select" aria-label="Language"></select>
   </div>
 </header>
 
 <main class="studio-shell">
   <!-- LEFT RAIL: Enrolled People Roster -->
-  <aside class="rail rail-left" id="railLeft">
+  <aside class="rail rail-left" id="railLeft" aria-label="Enrolled people roster" aria-hidden="false">
     <div class="pane-hdr">
-      <h3>Enrolled People (<span id="lblCount">0</span>)</h3>
+      <h3><span data-i18n="pane.enrolled">Enrolled People</span> (<span id="lblCount">0</span>)</h3>
       <div class="row">
-        <button class="icon-btn" title="Sync people from Voice ID shared registry" onclick="syncShared()">↻ Sync</button>
-        <button class="primary icon-btn" onclick="openEnrollModal()">+ Enroll</button>
+        <button type="button" class="icon-btn" title="Sync people from Voice ID shared registry" onclick="syncShared()" data-i18n="btn.sync">↻ Sync</button>
+        <button type="button" class="primary icon-btn" onclick="openEnrollModal()" data-i18n="btn.enroll">+ Enroll</button>
       </div>
     </div>
     <div style="padding:8px 12px 4px">
-      <input id="searchPeople" placeholder="Search people, roles, aliases…" style="width:100%" oninput="renderPeople()">
+      <label for="searchPeople" class="sr-only" data-i18n="search.label">Search enrolled people</label>
+      <input id="searchPeople" data-i18n-placeholder="search.placeholder" placeholder="Search people, roles, aliases…" style="width:100%" oninput="renderPeople()">
     </div>
     <div class="pane-body" id="peopleList"></div>
   </aside>
-  <div class="splitter" id="splitLeft" title="Drag to resize · Double-click to reset"></div>
+  <div class="splitter" id="splitLeft" role="separator" aria-orientation="vertical" aria-label="Resize people rail" tabindex="0" title="Drag to resize · Double-click to reset"></div>
 
   <!-- CENTER STAGE: Live Multi-Face Recognition & Identification Bench -->
-  <section class="stage">
+  <section class="stage" id="main-stage" tabindex="-1" aria-label="Live facial recognition stage">
+    <h1 class="sr-only" data-i18n="brand.title">Roshi's Face ID Studio</h1>
     <div class="stage-toolbar">
       <div class="row">
-        <button class="primary" id="btnCamStart" onclick="startCamera()">▶ Start Live Camera</button>
-        <button id="btnCamStop" onclick="stopCamera()" style="display:none">■ Stop Camera</button>
-        <button class="cyan" onclick="burstEnrollCurrent()">📸 Burst Enroll (5 Angles)</button>
-        <button onclick="identifyWebcamOnce()">🔍 Identify Now</button>
+        <button type="button" class="primary" id="btnCamStart" onclick="startCamera()" data-i18n="btn.camStart">▶ Start Live Camera</button>
+        <button type="button" id="btnCamStop" onclick="stopCamera()" style="display:none" data-i18n="btn.camStop">■ Stop Camera</button>
+        <button type="button" class="cyan" onclick="burstEnrollCurrent()" data-i18n="btn.burst">📸 Burst Enroll (5 Angles)</button>
+        <button type="button" onclick="identifyWebcamOnce()" data-i18n="btn.identify">🔍 Identify Now</button>
       </div>
-      <div class="row" id="previewModes">
-        <button class="icon-btn active" data-mode="overlay" onclick="setPreviewMode('overlay')">Overlay</button>
-        <button class="icon-btn" data-mode="landmarks_only" onclick="setPreviewMode('landmarks_only')">Landmarks</button>
-        <button class="icon-btn" data-mode="privacy_blur" onclick="setPreviewMode('privacy_blur')">Privacy Blur</button>
-        <button class="icon-btn" data-mode="raw" onclick="setPreviewMode('raw')">Raw</button>
+      <div class="row" id="previewModes" role="group" aria-label="Preview modes">
+        <button type="button" class="icon-btn active" aria-pressed="true" data-mode="overlay" onclick="setPreviewMode('overlay')" data-i18n="mode.overlay">Overlay</button>
+        <button type="button" class="icon-btn" aria-pressed="false" data-mode="landmarks_only" onclick="setPreviewMode('landmarks_only')" data-i18n="mode.landmarks">Landmarks</button>
+        <button type="button" class="icon-btn" aria-pressed="false" data-mode="privacy_blur" onclick="setPreviewMode('privacy_blur')" data-i18n="mode.blur">Privacy Blur</button>
+        <button type="button" class="icon-btn" aria-pressed="false" data-mode="raw" onclick="setPreviewMode('raw')" data-i18n="mode.raw">Raw</button>
       </div>
     </div>
 
@@ -377,61 +419,62 @@ body.immersive-mode .exit-immersive-btn { display: inline-flex; }
       <div class="cam-box" id="camBox">
         <img class="feed" id="camFeed" style="display:none" alt="Live Multi-Face Recognition Stream">
         <div class="cam-empty" id="camEmpty">
-          <img src="/assets/logo.png" alt="Face ID">
-          <div style="font-size:16px;font-weight:700;color:var(--gold-bright);margin-bottom:6px">100% Local Shared Facial Recognition</div>
+          <img src="/assets/logo.png" alt="" aria-hidden="true">
+          <div style="font-size:16px;font-weight:700;color:var(--gold-bright);margin-bottom:6px" data-i18n="hero.title">100% Local Shared Facial Recognition</div>
           <div style="color:var(--muted);line-height:1.45;margin-bottom:14px">
             Enroll each person once and let <strong>Live Chat</strong>, <strong>Visual Sentiment</strong>,
             <strong>Google Meet</strong>, <strong>Voice ID</strong>, and any local AI recognize multiple people
             simultaneously — ~0 MB VRAM, zero duplicated training sets.
           </div>
           <div class="row" style="justify-content:center">
-            <button class="primary" onclick="startCamera()">▶ Start Live Camera</button>
-            <button class="cyan" onclick="openEnrollModal()">+ Enroll from Photo / Webcam</button>
+            <button type="button" class="primary" onclick="startCamera()" data-i18n="btn.camStart">▶ Start Live Camera</button>
+            <button type="button" class="cyan" onclick="openEnrollModal()" data-i18n="btn.enrollPhoto">+ Enroll from Photo / Webcam</button>
           </div>
         </div>
       </div>
 
-      <div class="telemetry-bar">
-        <div class="metric"><div class="metric-lbl">Recognized Now</div><div class="metric-val" id="mRecognized">None</div></div>
-        <div class="metric"><div class="metric-lbl">Faces in View</div><div class="metric-val" id="mFaceCount">0</div></div>
-        <div class="metric"><div class="metric-lbl">Distance / Vol</div><div class="metric-val" id="mDistance">away · 70%</div></div>
-        <div class="metric"><div class="metric-lbl">Gaze on Screen</div><div class="metric-val" id="mGaze">—</div></div>
+      <div class="telemetry-bar" aria-live="polite">
+        <div class="metric"><div class="metric-lbl" data-i18n="metric.recognized">Recognized Now</div><div class="metric-val" id="mRecognized">None</div></div>
+        <div class="metric"><div class="metric-lbl" data-i18n="metric.faces">Faces in View</div><div class="metric-val" id="mFaceCount">0</div></div>
+        <div class="metric"><div class="metric-lbl" data-i18n="metric.distance">Distance / Vol</div><div class="metric-val" id="mDistance">away · 70%</div></div>
+        <div class="metric"><div class="metric-lbl" data-i18n="metric.gaze">Gaze on Screen</div><div class="metric-val" id="mGaze">—</div></div>
       </div>
 
       <div class="dropzone" id="dropZone">
         <div>
-          <strong style="color:var(--cyan)">Identify or Enroll Any Photo</strong>
-          <div style="font-size:12px;color:var(--muted)">Drop a group photo or portrait here to test multi-face recognition instantly.</div>
+          <strong style="color:var(--cyan)" data-i18n="drop.title">Identify or Enroll Any Photo</strong>
+          <div style="font-size:12px;color:var(--muted)" data-i18n="drop.sub">Drop a group photo or portrait here to test multi-face recognition instantly.</div>
         </div>
         <div class="row">
+          <label for="photoInput" class="sr-only" data-i18n="drop.choose">Choose photo to identify</label>
           <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhotoFile(this.files[0])">
-          <button class="cyan" onclick="document.getElementById('photoInput').click()">📁 Choose Photo to Identify</button>
+          <button type="button" class="cyan" onclick="document.getElementById('photoInput').click()" data-i18n="drop.chooseBtn">📁 Choose Photo to Identify</button>
         </div>
       </div>
 
-      <div class="card" id="identifyResultCard" style="display:none">
-        <h4>Latest Multi-Face Identification Result</h4>
+      <div class="card" id="identifyResultCard" style="display:none" aria-live="polite">
+        <h4 data-i18n="result.title">Latest Multi-Face Identification Result</h4>
         <div id="identifyResultBody"></div>
       </div>
     </div>
   </section>
 
-  <div class="splitter" id="splitRight" title="Drag to resize · Double-click to reset"></div>
+  <div class="splitter" id="splitRight" role="separator" aria-orientation="vertical" aria-label="Resize inspector rail" tabindex="0" title="Drag to resize · Double-click to reset"></div>
 
   <!-- RIGHT INSPECTOR: Person Dossier / Connected Apps / Hosting & Settings -->
-  <aside class="rail rail-right" id="railRight">
-    <div class="tabs">
-      <button class="tab active" data-tab="person" onclick="openTab('person')">Person</button>
-      <button class="tab" data-tab="apps" onclick="openTab('apps')">Apps</button>
-      <button class="tab" data-tab="hosting" onclick="openTab('hosting')">Hosting</button>
-      <button class="tab" data-tab="settings" onclick="openTab('settings')">Engine</button>
+  <aside class="rail rail-right" id="railRight" aria-label="Person and system inspector" aria-hidden="false">
+    <div class="tabs" role="tablist" aria-label="Inspector views">
+      <button type="button" class="tab active" id="tab-person" role="tab" aria-selected="true" aria-controls="inspectorBody" tabindex="0" data-tab="person" onclick="openTab('person')" data-i18n="tab.person">Person</button>
+      <button type="button" class="tab" id="tab-apps" role="tab" aria-selected="false" aria-controls="inspectorBody" tabindex="-1" data-tab="apps" onclick="openTab('apps')" data-i18n="tab.apps">Apps</button>
+      <button type="button" class="tab" id="tab-hosting" role="tab" aria-selected="false" aria-controls="inspectorBody" tabindex="-1" data-tab="hosting" onclick="openTab('hosting')" data-i18n="tab.hosting">Hosting</button>
+      <button type="button" class="tab" id="tab-settings" role="tab" aria-selected="false" aria-controls="inspectorBody" tabindex="-1" data-tab="settings" onclick="openTab('settings')" data-i18n="tab.settings">Engine</button>
     </div>
-    <div class="pane-body" id="inspectorBody"></div>
+    <div class="pane-body" id="inspectorBody" role="tabpanel" aria-labelledby="tab-person" tabindex="0"></div>
   </aside>
 </main>
 
 <!-- Zen Mokugyo & Mallet Loader -->
-<div class="mokugyo-overlay" id="mokugyoLoader">
+<div class="mokugyo-overlay" id="mokugyoLoader" role="status" aria-live="polite" aria-hidden="true">
   <div class="mokugyo-card">
     <div class="mokugyo-stage">
       <div class="mokugyo-ripple"></div>
@@ -444,37 +487,37 @@ body.immersive-mode .exit-immersive-btn { display: inline-flex; }
 </div>
 
 <!-- Enroll Modal -->
-<div class="modal-bg" id="enrollModal">
+<div class="modal-bg" id="enrollModal" role="dialog" aria-modal="true" aria-labelledby="enrollModalTitle" aria-hidden="true">
   <div class="modal">
-    <h3>Enroll Person into Shared Face ID Vault</h3>
-    <div class="field"><label>Display Name *</label><input id="eName" placeholder="e.g., Alex Rivera"></div>
-    <div class="field"><label>Role / Relationship</label><input id="eRole" placeholder="e.g., Host, Co-founder, Family"></div>
-    <div class="field"><label>Aliases (comma-separated)</label><input id="eAliases" placeholder="e.g., Alex, Al"></div>
+    <h3 id="enrollModalTitle" data-i18n="enroll.title">Enroll Person into Shared Face ID Vault</h3>
+    <div class="field"><label for="eName">Display Name *</label><input id="eName" placeholder="e.g., Alex Rivera"></div>
+    <div class="field"><label for="eRole">Role / Relationship</label><input id="eRole" placeholder="e.g., Host, Co-founder, Family"></div>
+    <div class="field"><label for="eAliases">Aliases (comma-separated)</label><input id="eAliases" placeholder="e.g., Alex, Al"></div>
     <div class="field">
-      <label>Source Mode</label>
+      <label for="eSource">Source Mode</label>
       <select id="eSource" onchange="toggleEnrollSource()">
         <option value="webcam">Live Webcam Burst (5 multi-angle frames)</option>
         <option value="photo">Upload Portrait Photo</option>
       </select>
     </div>
     <div class="field" id="ePhotoWrap" style="display:none">
-      <label>Portrait Photo</label>
+      <label for="eFile">Portrait Photo</label>
       <input type="file" id="eFile" accept="image/*">
     </div>
     <div class="row" style="justify-content:flex-end;margin-top:12px">
-      <button onclick="closeEnrollModal()">Cancel</button>
-      <button class="primary" onclick="submitEnroll()">Enroll Now</button>
+      <button type="button" onclick="closeEnrollModal()" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="primary" onclick="submitEnroll()" data-i18n="btn.enrollNow">Enroll Now</button>
     </div>
   </div>
 </div>
 
 <!-- Local Desktop App Install Modal (Canonical HTTPS Origin Guarded) -->
-<div class="modal-bg" id="installModal">
+<div class="modal-bg" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" aria-hidden="true">
   <div class="modal">
     <div class="row" style="margin-bottom:8px">
-      <img src="/assets/logo.png" style="width:42px;height:42px" alt="Logo">
+      <img src="/assets/logo.png" style="width:42px;height:42px" alt="" aria-hidden="true">
       <div>
-        <h3 style="margin:0">Install Roshi's Face ID as a Local Desktop App</h3>
+        <h3 id="installModalTitle" style="margin:0" data-i18n="install.title">Install Roshi's Face ID as a Local Desktop App</h3>
         <div style="font-size:12px;color:var(--muted)">Launch standalone from Start Menu / Desktop via https://roshi.face-id.local/</div>
       </div>
     </div>
@@ -482,16 +525,288 @@ body.immersive-mode .exit-immersive-btn { display: inline-flex; }
       Run Face ID Studio in its own chromeless window with auto-waking daemon support and instant one-click access.
     </p>
     <div class="row" style="justify-content:flex-end;margin-top:12px">
-      <button onclick="dismissInstall()">Not now</button>
-      <button class="primary" onclick="installDesktopApp()">Install App</button>
+      <button type="button" onclick="dismissInstall()" data-i18n="btn.notNow">Not now</button>
+      <button type="button" class="primary" onclick="installDesktopApp()" data-i18n="btn.installApp">Install App</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const CANONICAL_HOST = 'roshi.face-id.local';
+const STUDIO_STORAGE_KEY = 'roshi_face_id_studio_locale';
+const STUDIO_SUPPORTED_LOCALES = ['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'ja', 'de', 'ko'];
+const STUDIO_LOCALE_LABELS = {
+  en: 'English', es: 'Español', zh: '中文', hi: 'हिन्दी', ar: 'العربية',
+  pt: 'Português', fr: 'Français', ja: '日本語', de: 'Deutsch', ko: '한국어',
+};
+const STUDIO_I18N = {
+  en: {
+    'skip': 'Skip to main recognition stage',
+    'brand.title': "Roshi's Face ID Studio",
+    'brand.sub': 'Shared Multi-Person Facial Recognition & Deduplicated Faceprint Vault · roshi.face-id.local',
+    'btn.people': '◧ People', 'btn.inspector': '◨ Inspector', 'btn.theater': '▭ Theater',
+    'btn.fullscreen': '⛶ Fullscreen', 'btn.exitFullscreen': 'Exit Fullscreen (Esc)',
+    'btn.installApp': 'Install App', 'btn.sync': '↻ Sync', 'btn.enroll': '+ Enroll',
+    'btn.camStart': '▶ Start Live Camera', 'btn.camStop': '■ Stop Camera',
+    'btn.burst': '📸 Burst Enroll (5 Angles)', 'btn.identify': '🔍 Identify Now',
+    'btn.enrollPhoto': '+ Enroll from Photo / Webcam', 'btn.cancel': 'Cancel',
+    'btn.enrollNow': 'Enroll Now', 'btn.notNow': 'Not now',
+    'pane.enrolled': 'Enrolled People', 'search.label': 'Search enrolled people',
+    'search.placeholder': 'Search people, roles, aliases…',
+    'mode.overlay': 'Overlay', 'mode.landmarks': 'Landmarks', 'mode.blur': 'Privacy Blur', 'mode.raw': 'Raw',
+    'hero.title': '100% Local Shared Facial Recognition',
+    'metric.recognized': 'Recognized Now', 'metric.faces': 'Faces in View',
+    'metric.distance': 'Distance / Vol', 'metric.gaze': 'Gaze on Screen',
+    'drop.title': 'Identify or Enroll Any Photo',
+    'drop.sub': 'Drop a group photo or portrait here to test multi-face recognition instantly.',
+    'drop.choose': 'Choose photo to identify', 'drop.chooseBtn': '📁 Choose Photo to Identify',
+    'result.title': 'Latest Multi-Face Identification Result',
+    'tab.person': 'Person', 'tab.apps': 'Apps', 'tab.hosting': 'Hosting', 'tab.settings': 'Engine',
+    'enroll.title': 'Enroll Person into Shared Face ID Vault',
+    'install.title': "Install Roshi's Face ID as a Local Desktop App",
+  },
+  es: {
+    'skip': 'Saltar al escenario principal de reconocimiento',
+    'brand.title': 'Estudio Face ID de Roshi',
+    'btn.people': '◧ Personas', 'btn.inspector': '◨ Inspector', 'btn.theater': '▭ Teatro',
+    'btn.fullscreen': '⛶ Pantalla completa', 'btn.exitFullscreen': 'Salir de pantalla completa (Esc)',
+    'btn.installApp': 'Instalar app', 'btn.sync': '↻ Sincronizar', 'btn.enroll': '+ Registrar',
+    'btn.camStart': '▶ Iniciar cámara', 'btn.camStop': '■ Detener cámara',
+    'btn.burst': '📸 Ráfaga (5 ángulos)', 'btn.identify': '🔍 Identificar ahora',
+    'btn.enrollPhoto': '+ Registrar foto / cámara', 'btn.cancel': 'Cancelar',
+    'btn.enrollNow': 'Registrar ahora', 'btn.notNow': 'Ahora no',
+    'pane.enrolled': 'Personas registradas', 'search.label': 'Buscar personas registradas',
+    'search.placeholder': 'Buscar personas, roles, alias…',
+    'mode.overlay': 'Superposición', 'mode.landmarks': 'Puntos', 'mode.blur': 'Desenfoque', 'mode.raw': 'Original',
+    'hero.title': 'Reconocimiento facial local 100 % compartido',
+    'metric.recognized': 'Reconocidos ahora', 'metric.faces': 'Rostros visibles',
+    'metric.distance': 'Distancia / Vol', 'metric.gaze': 'Mirada en pantalla',
+    'drop.title': 'Identificar o registrar foto',
+    'drop.sub': 'Suelta una foto grupal o retrato para probar el reconocimiento múltiple.',
+    'drop.chooseBtn': '📁 Elegir foto para identificar',
+    'result.title': 'Último resultado de identificación',
+    'tab.person': 'Persona', 'tab.apps': 'Apps', 'tab.hosting': 'Alojamiento', 'tab.settings': 'Motor',
+    'enroll.title': 'Registrar persona en la bóveda Face ID',
+  },
+  zh: {
+    'skip': '跳到主识别舞台',
+    'brand.title': 'Roshi 人脸识别工作室',
+    'btn.people': '◧ 人员', 'btn.inspector': '◨ 检查器', 'btn.theater': '▭ 剧场模式',
+    'btn.fullscreen': '⛶ 全屏', 'btn.exitFullscreen': '退出全屏 (Esc)',
+    'btn.installApp': '安装应用', 'btn.sync': '↻ 同步', 'btn.enroll': '+ 录入',
+    'btn.camStart': '▶ 开启实时摄像头', 'btn.camStop': '■ 停止摄像头',
+    'btn.burst': '📸 连拍录入（5 角度）', 'btn.identify': '🔍 立即识别',
+    'btn.cancel': '取消', 'btn.enrollNow': '立即录入',
+    'pane.enrolled': '已录入人员', 'search.placeholder': '搜索姓名、角色、别名…',
+    'mode.overlay': '叠加', 'mode.landmarks': '特征点', 'mode.blur': '隐私模糊', 'mode.raw': '原图',
+    'hero.title': '100% 本地共享人脸识别',
+    'metric.recognized': '当前识别', 'metric.faces': '画面人脸数', 'metric.distance': '距离 / 音量', 'metric.gaze': '注视屏幕',
+    'tab.person': '人员', 'tab.apps': '应用', 'tab.hosting': '托管', 'tab.settings': '引擎',
+  },
+  hi: {
+    'skip': 'मुख्य पहचान मंच पर जाएँ',
+    'brand.title': 'रोशी फेस आईडी स्टूडियो',
+    'btn.people': '◧ लोग', 'btn.inspector': '◨ निरीक्षक', 'btn.theater': '▭ थिएटर',
+    'btn.fullscreen': '⛶ फ़ुलस्क्रीन', 'btn.exitFullscreen': 'फ़ुलस्क्रीन बंद करें (Esc)',
+    'btn.sync': '↻ सिंक', 'btn.enroll': '+ नामांकन',
+    'pane.enrolled': 'नामांकित लोग', 'search.placeholder': 'नाम, भूमिका, उपनाम खोजें…',
+    'tab.person': 'व्यक्ति', 'tab.apps': 'ऐप्स', 'tab.hosting': 'होस्टिंग', 'tab.settings': 'इंजन',
+  },
+  ar: {
+    'skip': 'الانتقال إلى منصة التعرّف الرئيسية',
+    'brand.title': 'استوديو معرّف الوجه من روشي',
+    'btn.people': '◧ الأشخاص', 'btn.inspector': '◨ الفاحص', 'btn.theater': '▭ وضع المسرح',
+    'btn.fullscreen': '⛶ ملء الشاشة', 'btn.exitFullscreen': 'إنهاء ملء الشاشة (Esc)',
+    'btn.installApp': 'تثبيت التطبيق', 'btn.sync': '↻ مزامنة', 'btn.enroll': '+ تسجيل',
+    'btn.camStart': '▶ تشغيل الكاميرا المباشرة', 'btn.camStop': '■ إيقاف الكاميرا',
+    'btn.burst': '📸 تسجيل متعدد (5 زوايا)', 'btn.identify': '🔍 تعرّف الآن',
+    'btn.cancel': 'إلغاء', 'btn.enrollNow': 'تسجيل الآن',
+    'pane.enrolled': 'الأشخاص المسجّلون', 'search.label': 'البحث عن الأشخاص المسجّلين',
+    'search.placeholder': 'ابحث بالاسم أو الدور أو اللقب…',
+    'mode.overlay': 'طبقة العرض', 'mode.landmarks': 'النقاط', 'mode.blur': 'تمويه الخصوصية', 'mode.raw': 'خام',
+    'hero.title': 'تعرّف محلي مشترك على الوجوه 100%',
+    'metric.recognized': 'المتعرَّف عليهم', 'metric.faces': 'الوجوه في المشهد',
+    'metric.distance': 'المسافة / الصوت', 'metric.gaze': 'النظر للشاشة',
+    'drop.title': 'تعرّف على أي صورة أو سجّلها',
+    'drop.chooseBtn': '📁 اختر صورة للتعرّف',
+    'result.title': 'أحدث نتيجة تعرّف متعددة الوجوه',
+    'tab.person': 'الشخص', 'tab.apps': 'التطبيقات', 'tab.hosting': 'الاستضافة', 'tab.settings': 'المحرك',
+    'enroll.title': 'تسجيل شخص في خزنة معرّف الوجه',
+  },
+  pt: {
+    'skip': 'Pular para o palco principal de reconhecimento',
+    'brand.title': 'Estúdio Face ID do Roshi',
+    'btn.people': '◧ Pessoas', 'btn.inspector': '◨ Inspetor', 'btn.theater': '▭ Teatro',
+    'btn.fullscreen': '⛶ Tela cheia', 'btn.exitFullscreen': 'Sair da tela cheia (Esc)',
+    'btn.sync': '↻ Sincronizar', 'btn.enroll': '+ Cadastrar',
+    'pane.enrolled': 'Pessoas cadastradas', 'search.placeholder': 'Buscar pessoas, papéis, apelidos…',
+    'tab.person': 'Pessoa', 'tab.apps': 'Apps', 'tab.hosting': 'Hospedagem', 'tab.settings': 'Motor',
+  },
+  fr: {
+    'skip': 'Aller à la scène principale de reconnaissance',
+    'brand.title': 'Studio Face ID de Roshi',
+    'btn.people': '◧ Personnes', 'btn.inspector': '◨ Inspecteur', 'btn.theater': '▭ Théâtre',
+    'btn.fullscreen': '⛶ Plein écran', 'btn.exitFullscreen': 'Quitter le plein écran (Esc)',
+    'btn.sync': '↻ Synchroniser', 'btn.enroll': '+ Enregistrer',
+    'pane.enrolled': 'Personnes enregistrées', 'search.placeholder': 'Rechercher personnes, rôles, alias…',
+    'tab.person': 'Personne', 'tab.apps': 'Apps', 'tab.hosting': 'Hébergement', 'tab.settings': 'Moteur',
+  },
+  ja: {
+    'skip': 'メイン認識ステージへスキップ',
+    'brand.title': 'Roshi Face ID スタジオ',
+    'btn.people': '◧ 人物', 'btn.inspector': '◨ インスペクター', 'btn.theater': '▭ シアター',
+    'btn.fullscreen': '⛶ 全画面', 'btn.exitFullscreen': '全画面を終了 (Esc)',
+    'btn.sync': '↻ 同期', 'btn.enroll': '+ 登録',
+    'pane.enrolled': '登録済みの人物', 'search.placeholder': '名前・役割・別名で検索…',
+    'tab.person': '人物', 'tab.apps': 'アプリ', 'tab.hosting': 'ホスティング', 'tab.settings': 'エンジン',
+  },
+  de: {
+    'skip': 'Zum Haupterkennungsbereich springen',
+    'brand.title': 'Roshis Face ID Studio',
+    'btn.people': '◧ Personen', 'btn.inspector': '◨ Inspektor', 'btn.theater': '▭ Theater',
+    'btn.fullscreen': '⛶ Vollbild', 'btn.exitFullscreen': 'Vollbild beenden (Esc)',
+    'btn.sync': '↻ Synchronisieren', 'btn.enroll': '+ Registrieren',
+    'pane.enrolled': 'Registrierte Personen', 'search.placeholder': 'Personen, Rollen, Aliase suchen…',
+    'tab.person': 'Person', 'tab.apps': 'Apps', 'tab.hosting': 'Hosting', 'tab.settings': 'Engine',
+  },
+  ko: {
+    'skip': '기본 인식 무대로 건너뛰기',
+    'brand.title': 'Roshi Face ID 스튜디오',
+    'btn.people': '◧ 인물', 'btn.inspector': '◨ 인스펙터', 'btn.theater': '▭ 극장 모드',
+    'btn.fullscreen': '⛶ 전체 화면', 'btn.exitFullscreen': '전체 화면 종료 (Esc)',
+    'btn.sync': '↻ 동기화', 'btn.enroll': '+ 등록',
+    'pane.enrolled': '등록된 인물', 'search.placeholder': '이름, 역할, 별칭 검색…',
+    'tab.person': '인물', 'tab.apps': '앱', 'tab.hosting': '호스팅', 'tab.settings': '엔진',
+  },
+};
+
+function normalizeStudioLocaleTag(tag) {
+  if (!tag || typeof tag !== 'string') return '';
+  const cleaned = tag.trim().replace(/_/g, '-');
+  if (!cleaned) return '';
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+      const loc = new Intl.Locale(cleaned);
+      const maxLoc = typeof loc.maximize === 'function' ? loc.maximize() : loc;
+      const base = (maxLoc.language || loc.language || '').toLowerCase();
+      if (STUDIO_SUPPORTED_LOCALES.includes(base)) return base;
+    }
+  } catch {}
+  const fallback = cleaned.toLowerCase().split('-')[0];
+  return STUDIO_SUPPORTED_LOCALES.includes(fallback) ? fallback : '';
+}
+
+function resolveStudioLocale() {
+  try {
+    const qs = new URLSearchParams(window.location.search || '');
+    const q = normalizeStudioLocaleTag(qs.get('lang') || '');
+    if (q) {
+      try { localStorage.setItem(STUDIO_STORAGE_KEY, q); } catch {}
+      return q;
+    }
+  } catch {}
+  try {
+    const saved = normalizeStudioLocaleTag(localStorage.getItem(STUDIO_STORAGE_KEY) || '');
+    if (saved) return saved;
+  } catch {}
+  const candidates = [];
+  if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
+  if (navigator.language) candidates.push(navigator.language);
+  for (const c of candidates) {
+    const m = normalizeStudioLocaleTag(c);
+    if (m) return m;
+  }
+  return 'en';
+}
+
+function applyStudioLocale(loc, persist = false) {
+  const code = STUDIO_SUPPORTED_LOCALES.includes(loc) ? loc : 'en';
+  const dict = STUDIO_I18N[code] || STUDIO_I18N.en;
+  const fallback = STUDIO_I18N.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    const txt = (dict[k] || fallback[k]);
+    if (txt) el.textContent = txt;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const k = el.getAttribute('data-i18n-placeholder');
+    const txt = (dict[k] || fallback[k]);
+    if (txt) el.setAttribute('placeholder', txt);
+  });
+  const sel = document.getElementById('studioLocaleSelect');
+  if (sel && sel.value !== code) sel.value = code;
+  if (persist) {
+    try { localStorage.setItem(STUDIO_STORAGE_KEY, code); } catch {}
+    const live = document.getElementById('studioLiveStatus');
+    if (live) live.textContent = STUDIO_LOCALE_LABELS[code] || code;
+  }
+}
+
+function initStudioI18n() {
+  const sel = document.getElementById('studioLocaleSelect');
+  if (sel && !sel.options.length) {
+    for (const code of STUDIO_SUPPORTED_LOCALES) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = STUDIO_LOCALE_LABELS[code] || code;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', (e) => applyStudioLocale(e.target.value, true));
+  }
+  applyStudioLocale(resolveStudioLocale(), false);
+}
+
+let activeModalOpener = null;
+function openAccessibleModal(modalId, focusTargetId) {
+  activeModalOpener = document.activeElement;
+  const m = document.getElementById(modalId);
+  if (!m) return;
+  m.classList.add('show');
+  m.setAttribute('aria-hidden', 'false');
+  const ft = focusTargetId ? document.getElementById(focusTargetId) : m.querySelector('input, select, button, textarea');
+  if (ft) setTimeout(() => ft.focus(), 10);
+}
+function closeAccessibleModal(modalId) {
+  const m = document.getElementById(modalId);
+  if (!m) return;
+  m.classList.remove('show');
+  m.setAttribute('aria-hidden', 'true');
+  if (activeModalOpener && typeof activeModalOpener.focus === 'function') {
+    activeModalOpener.focus();
+  }
+  activeModalOpener = null;
+}
+
+function trapModalFocus(e) {
+  const openModal = document.querySelector('.modal-bg.show');
+  if (!openModal) return false;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (openModal.id === 'enrollModal') closeEnrollModal();
+    else if (openModal.id === 'installModal') dismissInstall();
+    return true;
+  }
+  if (e.key === 'Tab') {
+    const focusables = [...openModal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && el.offsetParent !== null);
+    if (!focusables.length) return true;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+    return true;
+  }
+  return false;
+}
 let state = {
   people: [],
   selectedId: null,
@@ -514,10 +829,14 @@ function showToast(msg) {
 }
 function showLoader(msg) {
   document.getElementById('mokugyoMsg').textContent = msg || 'Working…';
-  document.getElementById('mokugyoLoader').classList.add('show');
+  const l = document.getElementById('mokugyoLoader');
+  l.classList.add('show');
+  l.setAttribute('aria-hidden', 'false');
 }
 function hideLoader() {
-  document.getElementById('mokugyoLoader').classList.remove('show');
+  const l = document.getElementById('mokugyoLoader');
+  l.classList.remove('show');
+  l.setAttribute('aria-hidden', 'true');
 }
 
 async function api(path, opts = {}) {
@@ -540,7 +859,31 @@ function initLayout() {
   setupSplitter('splitLeft', 'railLeft', '--left-w', 'faceid_left_w', 300, false);
   setupSplitter('splitRight', 'railRight', '--right-w', 'faceid_right_w', 340, true);
 
+  const tablist = document.querySelector('.tabs[role="tablist"]');
+  if (tablist) {
+    tablist.addEventListener('keydown', (e) => {
+      const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+      const isRtl = document.documentElement.dir === 'rtl';
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx + (isRtl ? 1 : -1) + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        openTab(tabs[nextIdx].dataset.tab);
+        tabs[nextIdx].focus();
+      }
+    });
+  }
+
   document.addEventListener('keydown', (e) => {
+    if (trapModalFocus(e)) return;
+    if (e.key === 'Escape' && document.body.classList.contains('immersive-mode')) {
+      e.preventDefault(); toggleImmersive(false); return;
+    }
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTheater(); }
@@ -580,16 +923,21 @@ function setupSplitter(splitId, railId, cssVar, lsKey, defaultW, fromRight) {
 function toggleRail(side, forceCollapse = null, silent = false) {
   const rail = document.getElementById(side === 'left' ? 'railLeft' : 'railRight');
   const sp = document.getElementById(side === 'left' ? 'splitLeft' : 'splitRight');
+  const btn = document.getElementById(side === 'left' ? 'btnToggleLeft' : 'btnToggleRight');
   const collapsed = forceCollapse !== null ? forceCollapse : !rail.classList.contains('collapsed');
   rail.classList.toggle('collapsed', collapsed);
+  rail.setAttribute('aria-hidden', collapsed ? 'true' : 'false');
   sp.classList.toggle('hidden', collapsed);
+  if (btn) btn.setAttribute('aria-pressed', collapsed ? 'false' : 'true');
   if (!silent) localStorage.setItem(side === 'left' ? 'faceid_left_collapsed' : 'faceid_right_collapsed', collapsed ? '1' : '0');
 }
 
 function toggleTheater(force = null) {
   const on = force !== null ? force : !document.body.classList.contains('theater-mode');
   document.body.classList.toggle('theater-mode', on);
-  document.getElementById('btnTheater').classList.toggle('active', on);
+  const b = document.getElementById('btnTheater');
+  b.classList.toggle('active', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 async function toggleImmersive(force = null) {
@@ -608,6 +956,8 @@ async function toggleImmersive(force = null) {
     document.body.classList.toggle('immersive-mode', on);
     document.body.classList.toggle('theater-mode', on);
   }
+  const bi = document.getElementById('btnImmersive');
+  if (bi) bi.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 /* Data Loading */
@@ -676,7 +1026,7 @@ function renderPeople() {
       : `<div class="avatar">${initials}</div>`;
     const voiceBadge = (p.voice_id_ref && p.voice_id_ref.enrolled) ? `<span class="badge green">Voice ID ✓</span>` : '';
     const appCount = (p.source_apps || []).length;
-    return `<div class="person-card ${sel}" onclick="selectPerson('${p.person_id}')">
+    return `<div class="person-card ${sel}" role="button" tabindex="0" aria-pressed="${sel ? 'true' : 'false'}" onclick="selectPerson('${p.person_id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPerson('${p.person_id}');}">
       ${avatar}
       <div class="p-meta">
         <div class="p-name">${esc(p.display_name)}</div>
@@ -702,13 +1052,26 @@ async function selectPerson(pid, quiet = false) {
 
 function openTab(tab) {
   state.tab = tab;
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab').forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+    b.setAttribute('tabindex', active ? '0' : '-1');
+  });
+  const panel = document.getElementById('inspectorBody');
+  if (panel) panel.setAttribute('aria-labelledby', 'tab-' + tab);
   renderInspector();
 }
 
 function renderInspector() {
   const box = document.getElementById('inspectorBody');
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  document.querySelectorAll('.tab').forEach(b => {
+    const active = b.dataset.tab === state.tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+    b.setAttribute('tabindex', active ? '0' : '-1');
+  });
+  if (box) box.setAttribute('aria-labelledby', 'tab-' + state.tab);
 
   if (state.tab === 'person') {
     const p = state.selectedDetail;
@@ -747,11 +1110,11 @@ function renderInspector() {
       </div>
       <div class="card">
         <h4>Profile &amp; Metadata</h4>
-        <div class="field"><label>Display Name</label><input id="edName" value="${esc(p.display_name)}"></div>
-        <div class="field"><label>Role / Relationship</label><input id="edRole" value="${esc(p.role||'')}"></div>
-        <div class="field"><label>Aliases (comma-separated)</label><input id="edAliases" value="${esc((p.aliases||[]).join(', '))}"></div>
-        <div class="field"><label>Notes</label><textarea id="edNotes" rows="2">${esc(p.notes||'')}</textarea></div>
-        <button class="primary" onclick="savePersonEdits('${p.person_id}')">Save Profile</button>
+        <div class="field"><label for="edName">Display Name</label><input id="edName" value="${esc(p.display_name)}"></div>
+        <div class="field"><label for="edRole">Role / Relationship</label><input id="edRole" value="${esc(p.role||'')}"></div>
+        <div class="field"><label for="edAliases">Aliases (comma-separated)</label><input id="edAliases" value="${esc((p.aliases||[]).join(', '))}"></div>
+        <div class="field"><label for="edNotes">Notes</label><textarea id="edNotes" rows="2">${esc(p.notes||'')}</textarea></div>
+        <button type="button" class="primary" onclick="savePersonEdits('${p.person_id}')">Save Profile</button>
       </div>
     `;
     return;
@@ -816,9 +1179,9 @@ function renderInspector() {
       </div>
       <div class="card">
         <h4>Matching Thresholds</h4>
-        <div class="field"><label>Match Threshold (SFace cosine: 0.36–0.50)</label><input id="setThr" type="number" step="0.01" value="${s.match_threshold ?? 0.40}"></div>
-        <div class="field"><label>Near-Duplicate Dedup Threshold</label><input id="setDup" type="number" step="0.005" value="${s.near_duplicate_threshold ?? 0.985}"></div>
-        <button class="primary" onclick="saveEngineSettings()">Save Settings</button>
+        <div class="field"><label for="setThr">Match Threshold (SFace cosine: 0.36–0.50)</label><input id="setThr" type="number" step="0.01" value="${s.match_threshold ?? 0.40}"></div>
+        <div class="field"><label for="setDup">Near-Duplicate Dedup Threshold</label><input id="setDup" type="number" step="0.005" value="${s.near_duplicate_threshold ?? 0.985}"></div>
+        <button type="button" class="primary" onclick="saveEngineSettings()">Save Settings</button>
       </div>
     `;
   }
@@ -844,7 +1207,11 @@ async function stopCamera() {
 
 async function setPreviewMode(mode) {
   state.previewMode = mode;
-  document.querySelectorAll('#previewModes button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.querySelectorAll('#previewModes button').forEach(b => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   await api('/api/v1/camera/config', { method: 'POST', body: JSON.stringify({ preview_mode: mode }) });
 }
 
@@ -886,8 +1253,8 @@ function showIdentifyResult(r) {
   refreshAll();
 }
 
-function openEnrollModal() { document.getElementById('enrollModal').classList.add('show'); }
-function closeEnrollModal() { document.getElementById('enrollModal').classList.remove('show'); }
+function openEnrollModal() { openAccessibleModal('enrollModal', 'eName'); }
+function closeEnrollModal() { closeAccessibleModal('enrollModal'); }
 function toggleEnrollSource() {
   document.getElementById('ePhotoWrap').style.display = document.getElementById('eSource').value === 'photo' ? 'flex' : 'none';
 }
@@ -1051,13 +1418,13 @@ async function initPwaInstall() {
     if (!st.dismissed) openInstallModal();
   }
 }
-function openInstallModal() { if (isCanonicalOrigin()) document.getElementById('installModal').classList.add('show'); }
+function openInstallModal() { if (isCanonicalOrigin()) openAccessibleModal('installModal'); }
 async function dismissInstall() {
-  document.getElementById('installModal').classList.remove('show');
+  closeAccessibleModal('installModal');
   await api('/api/v1/app/dismiss-install', { method: 'POST', body: '{}' });
 }
 async function installDesktopApp() {
-  document.getElementById('installModal').classList.remove('show');
+  closeAccessibleModal('installModal');
   if (state.deferredPrompt) {
     state.deferredPrompt.prompt();
     state.deferredPrompt = null;
@@ -1089,6 +1456,7 @@ dz.addEventListener('drop', (e) => {
   if (e.dataTransfer.files && e.dataTransfer.files[0]) handlePhotoFile(e.dataTransfer.files[0]);
 });
 
+initStudioI18n();
 initLayout();
 initPwaInstall();
 initSSE();
